@@ -1,0 +1,48 @@
+name: Build PhantomClient v2.1 (MC 1.21.7)
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Auto-unzip if ZIP uploaded
+        run: |
+          if [ ! -f "build.gradle" ] && ls *.zip 1> /dev/null 2>&1; then
+            for f in *.zip; do unzip -o "$f"; done
+          fi
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Set up Gradle 8.14.2
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.2'
+
+      - name: Build PhantomClient JAR
+        run: gradle build --no-daemon
+
+      - name: Prepare clean release JAR
+        run: |
+          mkdir -p dist
+          for f in build/libs/*.jar; do
+            case "$f" in
+              *-sources.jar) ;;
+              *) cp "$f" dist/ ;;
+            esac
+          done
+
+      - name: Upload PhantomClient JAR Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PhantomClient-v2.1-1.21.7-JAR
+          path: dist/*.jar
